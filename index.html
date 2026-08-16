@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#1F6F5C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="دفترداری">
+<title>دفترداری — حساب‌ها و تراکنش‌ها</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- PIN LOCK SCREEN -->
+<div id="lockScreen" class="lock-screen hidden">
+  <div class="lock-box">
+    <div class="brand-mark lock-mark">؋</div>
+    <h2 id="lockTitle">ورود به دفترداری</h2>
+    <p id="lockSub" class="lock-sub">پین ۴ تا ۶ رقمی خود را وارد کن</p>
+
+    <input type="tel" inputmode="numeric" pattern="[0-9]*" id="pinInput1" class="pin-input" maxlength="6" autocomplete="off" placeholder="••••">
+    <input type="tel" inputmode="numeric" pattern="[0-9]*" id="pinInput2" class="pin-input hidden" maxlength="6" autocomplete="off" placeholder="تکرار پین">
+
+    <p id="lockError" class="lock-error hidden">پین اشتباه است</p>
+    <button id="btnPinSubmit" class="btn-primary lock-submit">ورود</button>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1 class="brand"><span class="brand-mark">؋</span> دفترداری</h1>
+    <button id="btnMenu" class="icon-btn" aria-label="منو" title="پشتیبان‌گیری و پین">⋮</button>
+  </div>
+</header>
+
+<main id="app">
+
+  <!-- DASHBOARD -->
+  <section id="view-dashboard" class="view">
+    <div class="ledger-card balance-card">
+      <p class="eyebrow">مجموع موجودی همه حساب‌ها</p>
+      <p class="balance-figure" id="totalBalance">۰</p>
+      <p class="balance-sub" id="totalBalanceSub">ریال</p>
+      <div class="stitch"></div>
+      <div class="month-summary">
+        <div class="ms-item ms-income">
+          <span class="ms-label">درآمد این ماه</span>
+          <span class="ms-value" id="monthIncome">۰</span>
+        </div>
+        <div class="ms-divider"></div>
+        <div class="ms-item ms-expense">
+          <span class="ms-label">هزینهٔ این ماه</span>
+          <span class="ms-value" id="monthExpense">۰</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>حساب‌ها</h2>
+      <button class="link-btn" data-nav="accounts">مشاهدهٔ همه ←</button>
+    </div>
+    <div id="dashAccounts" class="account-strip"></div>
+
+    <div class="section-head">
+      <h2>آخرین تراکنش‌ها</h2>
+      <button class="link-btn" data-nav="transactions">مشاهدهٔ همه ←</button>
+    </div>
+    <div id="dashTransactions" class="tx-list"></div>
+  </section>
+
+  <!-- ACCOUNTS -->
+  <section id="view-accounts" class="view hidden">
+    <div class="section-head">
+      <h2>حساب‌های بانکی</h2>
+      <button class="btn-primary" id="btnAddAccount">+ حساب جدید</button>
+    </div>
+    <div id="accountsList" class="accounts-grid"></div>
+    <p id="accountsEmpty" class="empty-state hidden">هنوز هیچ حسابی ثبت نشده. برای شروع، یک حساب اضافه کن.</p>
+  </section>
+
+  <!-- TRANSACTIONS -->
+  <section id="view-transactions" class="view hidden">
+    <div class="section-head">
+      <h2>تراکنش‌ها</h2>
+      <button class="btn-primary" id="btnAddTx">+ تراکنش جدید</button>
+    </div>
+
+    <div class="filter-bar">
+      <select id="filterAccount"><option value="all">همهٔ حساب‌ها</option></select>
+      <select id="filterType">
+        <option value="all">همهٔ انواع</option>
+        <option value="income">واریز / درآمد</option>
+        <option value="expense">برداشت / هزینه</option>
+      </select>
+      <select id="filterCategory"><option value="all">همهٔ دسته‌ها</option></select>
+      <div class="jalali-month-filter">
+        <select id="filterMonthSel"><option value="all">همهٔ ماه‌ها</option></select>
+        <select id="filterYearSel"></select>
+      </div>
+    </div>
+
+    <div id="txList" class="tx-list full"></div>
+    <p id="txEmpty" class="empty-state hidden">تراکنشی با این فیلترها یافت نشد.</p>
+  </section>
+
+  <!-- REPORTS -->
+  <section id="view-reports" class="view hidden">
+    <div class="section-head">
+      <h2>گزارش دسته‌بندی‌ها</h2>
+    </div>
+    <div class="jalali-month-filter month-picker">
+      <select id="reportMonthSel"></select>
+      <select id="reportYearSel"></select>
+    </div>
+    <div class="ledger-card">
+      <div class="report-totals">
+        <div class="rt income">
+          <span>مجموع درآمد</span>
+          <strong id="reportIncomeTotal">۰</strong>
+        </div>
+        <div class="rt expense">
+          <span>مجموع هزینه</span>
+          <strong id="reportExpenseTotal">۰</strong>
+        </div>
+        <div class="rt net">
+          <span>تراز خالص</span>
+          <strong id="reportNetTotal">۰</strong>
+        </div>
+      </div>
+    </div>
+    <h3 class="sub-head">هزینه به تفکیک دسته</h3>
+    <div id="reportCategoryBars" class="category-bars"></div>
+    <p id="reportEmpty" class="empty-state hidden">برای این ماه تراکنشی ثبت نشده.</p>
+  </section>
+
+  <!-- SMS IMPORT -->
+  <section id="view-sms" class="view hidden">
+    <div class="section-head">
+      <h2>ثبت از پیامک بانکی</h2>
+    </div>
+    <p class="menu-note">متن پیامک بانک را اینجا بچسبان؛ مبلغ، نوع تراکنش و تاریخ به‌صورت خودکار تشخیص داده می‌شود. قبل از ثبت نهایی، مقادیر را بازبینی کن.</p>
+    <div class="ledger-card sms-card">
+      <textarea id="smsInput" rows="5" placeholder="مثلاً: برداشت مبلغ 2,500,000 ریال از حساب ...1234 در تاریخ 1403/05/07 - موجودی: 45,000,000 ریال"></textarea>
+      <button class="btn-primary full" id="btnParseSms">تجزیهٔ پیامک</button>
+    </div>
+
+    <div id="smsPreview" class="ledger-card hidden">
+      <p class="eyebrow" id="smsParseNote">نتیجهٔ تشخیص خودکار — در صورت نیاز اصلاح کن</p>
+      <div class="type-toggle">
+        <button type="button" class="type-btn income" data-smstype="income">واریز / درآمد</button>
+        <button type="button" class="type-btn expense active" data-smstype="expense">برداشت / هزینه</button>
+      </div>
+      <label>مبلغ (ریال)
+        <input type="text" inputmode="numeric" id="smsAmount" placeholder="۰">
+      </label>
+      <label>حساب مرتبط
+        <select id="smsAccount"><option value="">— بدون حساب (شخصی) —</option></select>
+      </label>
+      <label>دسته‌بندی
+        <select id="smsCategory"></select>
+      </label>
+      <label>تاریخ (شمسی)
+        <div class="date-select-row">
+          <select id="smsDateY"></select>
+          <select id="smsDateM"></select>
+          <select id="smsDateD"></select>
+        </div>
+      </label>
+      <label>یادداشت
+        <input type="text" id="smsNote" placeholder="یادداشت (اختیاری)">
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btnDiscardSms">انصراف</button>
+        <button type="button" class="btn-primary" id="btnConfirmSms">تأیید و ثبت تراکنش</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-btn active" data-nav="dashboard"><span class="nav-ic">◧</span>داشبورد</button>
+  <button class="nav-btn" data-nav="accounts"><span class="nav-ic">▤</span>حساب‌ها</button>
+  <button class="nav-btn" data-nav="transactions"><span class="nav-ic">↕</span>تراکنش‌ها</button>
+  <button class="nav-btn" data-nav="reports"><span class="nav-ic">◔</span>گزارش</button>
+  <button class="nav-btn" data-nav="sms"><span class="nav-ic">✉</span>پیامک</button>
+</nav>
+
+<!-- ACCOUNT MODAL -->
+<div id="modalAccount" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="accountModalTitle">حساب جدید</h3>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <form id="accountForm" class="modal-body">
+      <input type="hidden" id="accId">
+      <label>عنوان حساب (مثلاً: ملی – حساب اصلی)
+        <input type="text" id="accLabel" required placeholder="عنوان حساب">
+      </label>
+      <label>نام بانک
+        <input type="text" id="accBank" placeholder="نام بانک">
+      </label>
+      <label>شمارهٔ حساب / شبا
+        <input type="text" id="accNumber" inputmode="numeric" placeholder="شماره حساب">
+      </label>
+      <label>موجودی اولیه (ریال)
+        <input type="text" inputmode="numeric" id="accInitial" value="0" placeholder="۰">
+      </label>
+      <label>یادداشت
+        <textarea id="accNote" rows="2" placeholder="توضیحات (اختیاری)"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn-danger hidden" id="btnDeleteAccount">حذف حساب</button>
+        <button type="submit" class="btn-primary">ذخیره</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- TRANSACTION MODAL -->
+<div id="modalTx" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="txModalTitle">تراکنش جدید</h3>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <form id="txForm" class="modal-body">
+      <input type="hidden" id="txId">
+      <div class="type-toggle">
+        <button type="button" class="type-btn income" data-type="income">واریز / درآمد</button>
+        <button type="button" class="type-btn expense active" data-type="expense">برداشت / هزینه</button>
+      </div>
+      <label>مبلغ (ریال)
+        <input type="text" inputmode="numeric" id="txAmount" required placeholder="۰">
+      </label>
+      <label>حساب مرتبط
+        <select id="txAccount">
+          <option value="">— بدون حساب (شخصی) —</option>
+        </select>
+      </label>
+      <label>دسته‌بندی
+        <select id="txCategory"></select>
+      </label>
+      <label id="customCategoryWrap" class="hidden">نام دستهٔ جدید
+        <input type="text" id="txCategoryCustom" placeholder="مثلاً: اجاره">
+      </label>
+      <label>تاریخ (شمسی)
+        <div class="date-select-row">
+          <select id="txDateY"></select>
+          <select id="txDateM"></select>
+          <select id="txDateD"></select>
+        </div>
+      </label>
+      <label>یادداشت
+        <input type="text" id="txNote" placeholder="توضیح کوتاه (اختیاری)">
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn-danger hidden" id="btnDeleteTx">حذف تراکنش</button>
+        <button type="submit" class="btn-primary">ذخیره</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MENU / BACKUP SHEET -->
+<!-- CONFIRM MODAL (replaces native browser confirm()) -->
+<div id="modalConfirm" class="modal-overlay hidden">
+  <div class="modal confirm-modal">
+    <div class="modal-body">
+      <p id="confirmTitle" class="confirm-title hidden"></p>
+      <p id="confirmMessage" class="confirm-message"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="confirmCancelBtn">انصراف</button>
+        <button type="button" class="btn-primary" id="confirmOkBtn">تأیید</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modalMenu" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>پشتیبان‌گیری و تنظیمات</h3>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="menu-note">همهٔ اطلاعات فقط روی همین گوشی و در همین مرورگر ذخیره می‌شود و به هیچ سروری ارسال نمی‌گردد.</p>
+      <button class="btn-secondary full" id="btnExport">خروجی پشتیبان (دانلود فایل JSON)</button>
+      <label class="btn-secondary full file-label">
+        بازیابی از فایل پشتیبان
+        <input type="file" id="importFile" accept="application/json" hidden>
+      </label>
+      <button class="btn-secondary full" id="btnOpenChangePin">تغییر پین</button>
+
+      <div id="changePinPanel" class="change-pin-panel hidden">
+        <label>پین فعلی
+          <input type="tel" inputmode="numeric" pattern="[0-9]*" id="cpCurrent" maxlength="6" placeholder="••••">
+        </label>
+        <label>پین جدید
+          <input type="tel" inputmode="numeric" pattern="[0-9]*" id="cpNew1" maxlength="6" placeholder="••••">
+        </label>
+        <label>تکرار پین جدید
+          <input type="tel" inputmode="numeric" pattern="[0-9]*" id="cpNew2" maxlength="6" placeholder="••••">
+        </label>
+        <p id="cpError" class="lock-error hidden">مقادیر درست نیست</p>
+        <button class="btn-primary full" id="btnSaveNewPin">ذخیرهٔ پین جدید</button>
+      </div>
+
+      <button class="btn-danger full" id="btnWipe">پاک‌کردن کامل اطلاعات</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
