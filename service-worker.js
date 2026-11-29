@@ -1,4 +1,4 @@
-const CACHE_NAME = 'daftardari-cache-v7';
+const CACHE_NAME = 'daftardari-cache-v22';
 const ASSETS = [
   './',
   './index.html',
@@ -25,8 +25,32 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Network-first for HTML, JS and CSS to ensure instant updates on reload
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (event.request.url.includes('/api/')) return;
+
+  const url = new URL(event.request.url);
+  const isCodeAsset = url.pathname.endsWith('.html') ||
+                      url.pathname.endsWith('.js') ||
+                      url.pathname.endsWith('.css') ||
+                      url.pathname.endsWith('/');
+
+  if (isCodeAsset) {
+    // Network first, fall back to cache
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          return res;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // Cache first for static icons/fonts
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
@@ -34,7 +58,7 @@ self.addEventListener('fetch', (event) => {
         const copy = res.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return res;
-      }).catch(() => cached);
+      });
     })
   );
 });
